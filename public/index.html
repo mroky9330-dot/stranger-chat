@@ -15,6 +15,8 @@
   <input id="message" placeholder="মেসেজ লেখো...">
   <button onclick="sendMessage()">Send</button>
   <button onclick="nextStranger()">Next</button>
+  <button onclick="reportStranger()">Report</button>
+  <p>Report করলে সাম্প্রতিক মেসেজ অ্যাডমিন দেখতে পারবে।</p>
 
   <script src="/socket.io/socket.io.js"></script>
   <script>
@@ -39,6 +41,10 @@
     function nextStranger() {
       chat.innerHTML = "";
       socket.emit("next");
+    }
+
+    function reportStranger() {
+      if (confirm("এই Stranger-কে Report করবে?")) socket.emit("report");
     }
 
     socket.on("message", (t) => show("Stranger: " + t));
