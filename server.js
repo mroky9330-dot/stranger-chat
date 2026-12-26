@@ -46,6 +46,9 @@ io.on("connection", (socket) => {
   count();
   find(socket);
   socket.on("next", () => find(socket));
+  socket.on("typing", () => {
+    if (socket.partner) socket.partner.emit("typing");
+  });
   socket.on("message", (text) => {
     if (!socket.partner) return;
     const msg = String(text).slice(0, 500);
