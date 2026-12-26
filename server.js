@@ -12,7 +12,7 @@ function leave(socket) {
   const p = socket.partner;
   if (p) {
     p.partner = socket.partner = null;
-    p.emit("status", "Stranger চলে গেছে। Next চাপো।");
+    p.emit("status", "Stranger left. Tap Next.");
   }
 }
 
@@ -22,7 +22,7 @@ function find(socket) {
   const i = waiting.findIndex((o) => !socket.blocked.has(o.id) && !o.blocked.has(socket.id));
   if (i === -1) {
     waiting.push(socket);
-    socket.emit("status", "কাউকে খুঁজছি...");
+    socket.emit("status", "Looking for someone...");
     return;
   }
   const other = waiting.splice(i, 1)[0];
@@ -31,8 +31,8 @@ function find(socket) {
   other.partner = socket;
   socket.last = { id: other.id, history };
   other.last = { id: socket.id, history };
-  socket.emit("status", "Stranger পাওয়া গেছে!");
-  other.emit("status", "Stranger পাওয়া গেছে!");
+  socket.emit("status", "Stranger connected!");
+  other.emit("status", "Stranger connected!");
 }
 
 io.on("connection", (socket) => {
@@ -52,7 +52,7 @@ io.on("connection", (socket) => {
     console.log("REPORT", JSON.stringify({ time: new Date(), reporter: socket.id, reported: last.id, chat: last.history }));
     socket.blocked.add(last.id);
     socket.last = null;
-    socket.emit("status", "Report জমা হয়েছে।");
+    socket.emit("status", "Report submitted.");
     if (socket.partner) find(socket);
   });
   socket.on("disconnect", () => leave(socket));
