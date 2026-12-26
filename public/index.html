@@ -31,8 +31,10 @@ header{display:flex;justify-content:space-between;align-items:center;padding:12p
 .them{align-self:flex-start;background:var(--them);color:#222}
 .info{align-self:center;color:var(--soft);font-size:13px}
 #typing{height:18px;font-size:13px;color:var(--soft)}
-.emoji{display:flex;justify-content:center;gap:6px}
-.emoji button{background:transparent;font-size:22px;padding:4px 8px}
+.quick{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
+.quick button{background:transparent;color:var(--text);border:1px solid #22b485;font-size:13px;padding:5px 10px}
+.av{display:inline-block;width:20px;height:20px;line-height:20px;margin-right:6px;border-radius:50%;text-align:center;font-size:11px;font-weight:bold;color:#fff;background:#2f7de1}
+.av.f{background:#d6458f}
 .bar{display:flex;gap:8px;padding:10px 10px 18px}
 input{flex:1;min-width:0;padding:12px;border-radius:22px;border:1px solid #9bb;font-size:16px}
 .red{background:#e5484d;color:#fff}
@@ -41,15 +43,15 @@ input{flex:1;min-width:0;padding:12px;border-radius:22px;border:1px solid #9bb;f
 </style>
 </head>
 <body>
-<button id="theme" onclick="toggleTheme()">🌓</button>
-<button id="install">📲 Install App</button>
+<button id="theme" onclick="toggleTheme()">Theme</button>
+<button id="install">Install App</button>
 
 <div id="ask" class="page">
   <h1>We are Pilotian</h1>
   <p>For Pilotian alumni aged 18+ only.</p>
   <h2>Are you male or female?</h2>
-  <button onclick="pick('male')">👦 Male</button>
-  <button onclick="pick('female')">👧 Female</button>
+  <button onclick="pick('male')">Male</button>
+  <button onclick="pick('female')">Female</button>
 </div>
 
 <div id="home" class="page">
@@ -75,12 +77,12 @@ input{flex:1;min-width:0;padding:12px;border-radius:22px;border:1px solid #9bb;f
     <button class="red" onclick="reportStranger()">Report</button></span></header>
   <div id="chat"></div>
   <div id="typing"></div>
-  <div class="emoji">
-    <button onclick="send('😂')">😂</button>
-    <button onclick="send('❤️')">❤️</button>
-    <button onclick="send('👍')">👍</button>
-    <button onclick="send('😮')">😮</button>
-    <button onclick="send('😢')">😢</button>
+  <div class="quick">
+    <button onclick="send('Hi!')">Hi!</button>
+    <button onclick="send('Which batch?')">Which batch?</button>
+    <button onclick="send('Haha')">Haha</button>
+    <button onclick="send('Nice')">Nice</button>
+    <button onclick="send('Bye')">Bye</button>
   </div>
   <div class="bar">
     <input id="message" placeholder="Type a message..." autocomplete="off">
@@ -95,7 +97,6 @@ const socket = io({ autoConnect: false });
 const el = (id) => document.getElementById(id);
 const chat = el("chat");
 const input = el("message");
-const icon = (g) => (g === "female" ? "👧 " : "👦 ");
 let myGender = "", partnerGender = "", audio, timer, lastTyping = 0, installEvent;
 
 window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); installEvent = e; });
@@ -129,16 +130,22 @@ function beep() {
   o.start();
   o.stop(audio.currentTime + 0.15);
 }
-function show(text, type) {
+function show(text, type, gender) {
   const line = document.createElement("div");
   line.className = "msg " + type;
   line.textContent = text;
+  if (gender) {
+    const av = document.createElement("span");
+    av.className = gender === "female" ? "av f" : "av";
+    av.textContent = gender === "female" ? "F" : "M";
+    line.prepend(av);
+  }
   chat.appendChild(line);
   chat.scrollTop = chat.scrollHeight;
 }
 function send(text) {
   socket.emit("message", text);
-  show(icon(myGender) + text, "me");
+  show(text, "me", myGender);
 }
 function sendMessage() {
   if (input.value.trim() === "") return;
@@ -164,11 +171,11 @@ socket.on("typing", () => {
 socket.on("partner", (g) => (partnerGender = g));
 socket.on("message", (t) => {
   el("typing").textContent = "";
-  show(icon(partnerGender) + t, "them");
+  show(t, "them", partnerGender);
   beep();
 });
 socket.on("status", (t) => { el("typing").textContent = ""; show(t, "info"); });
-socket.on("online", (n) => (el("title").textContent = "🟢 " + n + " online"));
+socket.on("online", (n) => (el("title").textContent = n + " online"));
 </script>
 </body>
 </html>
