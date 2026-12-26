@@ -1,165 +1,19 @@
-<!DOCTYPE html>
-<html>
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>We are Pilotian</title>
-  <link rel="manifest" href="/manifest.json"><link rel="apple-touch-icon" href="/icon-192.png">
-<style>
-*{box-sizing:border-box}
-:root{--bg:#0f1c1a;--panel:#152825;--text:#eef7f4;--soft:#a9c2bb;--them:#ffffff}
-body.light{--bg:#eef7f4;--panel:#ffffff;--text:#10231f;--soft:#4d6660;--them:#e4ece9}
-body{margin:0;font-family:Arial,sans-serif;background:var(--bg);color:var(--text);text-align:center}
-.page{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px}
-p{color:var(--soft);margin:0}
-h1,h2{margin:0}
-select{padding:8px 12px;border-radius:15px;font-size:16px}
-button{border:0;border-radius:25px;padding:10px 15px;font-weight:bold;cursor:pointer;background:#22b485;color:#06221a}
-#home,#app{display:none}
-#theme{position:fixed;top:64px;right:10px;z-index:5}
-svg{width:100%;max-width:600px}
-.cloud{animation:move 25s linear infinite}
-.flag{animation:wave 1.5s ease-in-out infinite alternate;transform-origin:400px 45px}
-@keyframes move{from{transform:translateX(-150px)}to{transform:translateX(700px)}}
-@keyframes wave{to{transform:skewY(8deg)}}
-#app{height:100vh;height:100dvh;max-width:450px;margin:auto;flex-direction:column;background:var(--panel)}
-header{display:flex;justify-content:space-between;align-items:center;padding:12px}
-#chat{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:8px;text-align:left}
-.msg{max-width:75%;padding:9px 13px;border-radius:16px;overflow-wrap:anywhere}
-.me{align-self:flex-end;background:#22b485;color:#06221a}
-.them{align-self:flex-start;background:var(--them);color:#222}
-.info{align-self:center;color:var(--soft);font-size:13px}
-#typing{height:18px;font-size:13px;color:var(--soft)}
-.emoji{display:flex;justify-content:center;gap:6px}
-.emoji button{background:transparent;font-size:22px;padding:4px 8px}
-.bar{display:flex;gap:8px;padding:10px}
-input{flex:1;min-width:0;padding:12px;border-radius:22px;border:1px solid #9bb;font-size:16px}
-.red{background:#e5484d;color:#fff}
-</style>
-</head>
-<body>
-<button id="theme" onclick="toggleTheme()">🌓</button>
-
-<div id="ask" class="page">
-  <h1>We are Pilotian</h1>
-  <p>For Pilotian alumni aged 18+ only.</p>
-  <h2>Are you male or female?</h2>
-  <button onclick="pick('male')">👦 Male</button>
-  <button onclick="pick('female')">👧 Female</button>
-</div>
-
-<div id="home" class="page">
-  <h1>We are Pilotian</h1>
-  <p>Chat with: <select id="want"><option value="any">Anyone</option><option value="male">Male</option><option value="female">Female</option></select></p>
-  <button onclick="start()">Start chatting</button>
-  <p>Be respectful. Don't share your phone number or address.<br>Reported chats can be seen by the admin.</p>
-  <svg viewBox="0 0 600 260">
-    <g class="cloud" fill="#dfe9e6"><ellipse cx="60" cy="40" rx="35" ry="14"/><ellipse cx="80" cy="30" rx="22" ry="16"/></g>
-    <rect y="220" width="600" height="40" fill="#3f7a55"/>
-    <rect x="120" y="120" width="360" height="100" fill="#d9a066"/>
-    <rect x="250" y="90" width="100" height="130" fill="#e6b47a"/>
-    <path d="M240 92L300 55L360 92Z" fill="#a84b3a"/>
-    <g fill="#27454f"><path d="M140 140h25v25h-25zM180 140h25v25h-25zM395 140h25v25h-25zM435 140h25v25h-25zM140 180h25v25h-25zM435 180h25v25h-25z"/><path d="M280 220v-45q20-25 40 0v45z"/></g>
-    <path d="M400 120V40" stroke="#999" stroke-width="3"/>
-    <g class="flag"><rect x="401" y="42" width="45" height="28" fill="#006a4e"/><circle cx="421" cy="56" r="8" fill="#f42a41"/></g>
-  </svg>
-</div>
-
-<div id="app">
-  <header><b id="title">Pilotian</b><span>
-    <button onclick="nextStranger()">Next</button>
-    <button class="red" onclick="reportStranger()">Report</button></span></header>
-  <div id="chat"></div>
-  <div id="typing"></div>
-  <div class="emoji">
-    <button onclick="send('😂')">😂</button>
-    <button onclick="send('❤️')">❤️</button>
-    <button onclick="send('👍')">👍</button>
-    <button onclick="send('😮')">😮</button>
-    <button onclick="send('😢')">😢</button>
-  </div>
-  <div class="bar">
-    <input id="message" placeholder="Type a message..." autocomplete="off">
-    <button onclick="sendMessage()">Send</button>
-  </div>
-</div>
-
-<script src="/socket.io/socket.io.js"></script>
+<button id="install" style="position:fixed;right:10px;top:110px;z-index:9">📲 Install App</button>
 <script>
-const socket = io({ autoConnect: false });
-const el = (id) => document.getElementById(id);
-const chat = el("chat");
-const input = el("message");
-const icon = (g) => (g === "female" ? "👧 " : "👦 ");
-let myGender = "", partnerGender = "", audio, timer, lastTyping = 0;
-
-function pick(g) {
-  myGender = g;
-  el("ask").style.display = "none";
-  el("home").style.display = "flex";
-}
-function start() {
-  el("home").style.display = "none";
-  el("app").style.display = "flex";
-  audio = new AudioContext();
-  socket.auth = { gender: myGender, want: el("want").value };
-  socket.connect();
-}
-function toggleTheme() { document.body.classList.toggle("light"); }
-function beep() {
-  if (!audio) return;
-  const o = audio.createOscillator();
-  const g = audio.createGain();
-  o.frequency.value = 880;
-  g.gain.value = 0.1;
-  o.connect(g).connect(audio.destination);
-  o.start();
-  o.stop(audio.currentTime + 0.15);
-}
-function show(text, type) {
-  const line = document.createElement("div");
-  line.className = "msg " + type;
-  line.textContent = text;
-  chat.appendChild(line);
-  chat.scrollTop = chat.scrollHeight;
-}
-function send(text) {
-  socket.emit("message", text);
-  show(icon(myGender) + text, "me");
-}
-function sendMessage() {
-  if (input.value.trim() === "") return;
-  send(input.value);
-  input.value = "";
-}
-function nextStranger() {
-  chat.innerHTML = "";
-  el("typing").textContent = "";
-  socket.emit("next");
-}
-function reportStranger() { if (confirm("Report this stranger?")) socket.emit("report"); }
-
-input.addEventListener("keydown", (e) => { if (e.key === "Enter") sendMessage(); });
-input.addEventListener("input", () => {
-  if (Date.now() - lastTyping > 800) {
-    lastTyping = Date.now();
-    socket.emit("typing");
+let installEvent;
+const installBtn = document.getElementById("install");
+window.addEventListener("beforeinstallprompt", (e) => {
+  e.preventDefault();
+  installEvent = e;
+});
+installBtn.onclick = () => {
+  if (installEvent) {
+    installEvent.prompt();
+    installEvent = null;
+  } else {
+    alert("Android: open in Chrome, tap ⋮, then Add to Home screen.\niPhone: open in Safari, tap Share, then Add to Home Screen.");
   }
-});
-socket.on("typing", () => {
-  el("typing").textContent = "Stranger is typing...";
-  clearTimeout(timer);
-  timer = setTimeout(() => (el("typing").textContent = ""), 1500);
-});
-socket.on("partner", (g) => (partnerGender = g));
-socket.on("message", (t) => {
-  el("typing").textContent = "";
-  show(icon(partnerGender) + t, "them");
-  beep();
-});
-socket.on("status", (t) => { el("typing").textContent = ""; show(t, "info"); });
-socket.on("online", (n) => (el("title").textContent = "🟢 " + n + " online"));
+};
+if (matchMedia("(display-mode: standalone)").matches) installBtn.style.display = "none";
+socket.on("connect", () => (installBtn.style.display = "none"));
 </script>
-</body>
-</html>
-<div style="position:fixed;left:6px;bottom:0;font-size:10px;opacity:0.7;pointer-events:none">Created by Rocky</div>
