@@ -100,5 +100,18 @@ input.addEventListener("keydown", (e) => { if (e.key === "Enter") sendMessage();
 socket.on("message", (t) => show(t, "them"));
 socket.on("status", (t) => show(t, "info"));
 </script>
-</body>
+</
+  <div id="ask" style="position:fixed;inset:0;background:#0f1c1a;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:15px">
+  <h2>Are you male or female?</h2>
+  <button onclick="pick('male')">👦 Male</button>
+  <button onclick="pick('female')">👧 Female</button>
+</div>
+<script>
+function pick(g) {
+  const s = document.getElementById("gender");
+  s.value = g;
+  s.parentElement.style.display = "none";
+  document.getElementById("ask").style.display = "none";
+}
+</script>>
 </html>
