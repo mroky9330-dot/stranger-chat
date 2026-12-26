@@ -16,10 +16,12 @@ function leave(socket) {
   }
 }
 
+const ok = (a, b) => a.want === "any" || a.want === b.gender;
+
 function find(socket) {
   leave(socket);
   socket.last = null;
-  const i = waiting.findIndex((o) => !socket.blocked.has(o.id) && !o.blocked.has(socket.id));
+  const i = waiting.findIndex((o) => ok(socket, o) && ok(o, socket) && !socket.blocked.has(o.id) && !o.blocked.has(socket.id));
   if (i === -1) {
     waiting.push(socket);
     socket.emit("status", "Looking for someone...");
@@ -37,6 +39,8 @@ function find(socket) {
 
 io.on("connection", (socket) => {
   socket.blocked = new Set();
+  socket.gender = socket.handshake.auth.gender;
+  socket.want = socket.handshake.auth.want || "any";
   find(socket);
   socket.on("next", () => find(socket));
   socket.on("message", (text) => {
