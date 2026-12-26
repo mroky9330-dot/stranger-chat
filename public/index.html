@@ -12,11 +12,11 @@
 <body>
   <h2>College Stranger Chat</h2>
   <div id="chat"></div>
-  <input id="message" placeholder="মেসেজ লেখো...">
+  <input id="message" placeholder="Type a message...">
   <button onclick="sendMessage()">Send</button>
   <button onclick="nextStranger()">Next</button>
   <button onclick="reportStranger()">Report</button>
-  <p>Report করলে সাম্প্রতিক মেসেজ অ্যাডমিন দেখতে পারবে।</p>
+  <p>If you report, the admin can see recent messages.</p>
 
   <script src="/socket.io/socket.io.js"></script>
   <script>
@@ -34,7 +34,7 @@
     function sendMessage() {
       if (input.value === "") return;
       socket.emit("message", input.value);
-      show("তুমি: " + input.value);
+      show("You: " + input.value);
       input.value = "";
     }
 
@@ -44,7 +44,7 @@
     }
 
     function reportStranger() {
-      if (confirm("এই Stranger-কে Report করবে?")) socket.emit("report");
+      if (confirm("Report this stranger?")) socket.emit("report");
     }
 
     socket.on("message", (t) => show("Stranger: " + t));
