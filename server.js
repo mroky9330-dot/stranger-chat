@@ -5,10 +5,10 @@ const io = require("socket.io")(server);
 
 app.use(express.static("public"));
 
-let waiting = null;
+let waiting = [];
 
 function leave(socket) {
-  if (waiting === socket) waiting = null;
+  waiting = waiting.filter((s) => s !== socket);
   const p = socket.partner;
   if (p) {
     p.partner = socket.partner = null;
@@ -18,23 +18,42 @@ function leave(socket) {
 
 function find(socket) {
   leave(socket);
-  if (waiting) {
-    socket.partner = waiting;
-    waiting.partner = socket;
-    waiting = null;
-    socket.emit("status", "Stranger পাওয়া গেছে!");
-    socket.partner.emit("status", "Stranger পাওয়া গেছে!");
-  } else {
-    waiting = socket;
+  socket.last = null;
+  const i = waiting.findIndex((o) => !socket.blocked.has(o.id) && !o.blocked.has(socket.id));
+  if (i === -1) {
+    waiting.push(socket);
     socket.emit("status", "কাউকে খুঁজছি...");
+    return;
   }
+  const other = waiting.splice(i, 1)[0];
+  const history = [];
+  socket.partner = other;
+  other.partner = socket;
+  socket.last = { id: other.id, history };
+  other.last = { id: socket.id, history };
+  socket.emit("status", "Stranger পাওয়া গেছে!");
+  other.emit("status", "Stranger পাওয়া গেছে!");
 }
 
 io.on("connection", (socket) => {
+  socket.blocked = new Set();
   find(socket);
   socket.on("next", () => find(socket));
   socket.on("message", (text) => {
-    if (socket.partner) socket.partner.emit("message", String(text).slice(0, 500));
+    if (!socket.partner) return;
+    const msg = String(text).slice(0, 500);
+    socket.last.history.push({ from: socket.id, msg });
+    if (socket.last.history.length > 20) socket.last.history.shift();
+    socket.partner.emit("message", msg);
+  });
+  socket.on("report", () => {
+    const last = socket.last;
+    if (!last) return;
+    console.log("REPORT", JSON.stringify({ time: new Date(), reporter: socket.id, reported: last.id, chat: last.history }));
+    socket.blocked.add(last.id);
+    socket.last = null;
+    socket.emit("status", "Report জমা হয়েছে।");
+    if (socket.partner) find(socket);
   });
   socket.on("disconnect", () => leave(socket));
 });
