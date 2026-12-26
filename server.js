@@ -6,6 +6,8 @@ const io = require("socket.io")(server);
 app.use(express.static("public"));
 
 let waiting = [];
+const ok = (a, b) => a.want === "any" || a.want === b.gender;
+const count = () => io.emit("online", io.of("/").sockets.size);
 
 function leave(socket) {
   waiting = waiting.filter((s) => s !== socket);
@@ -15,8 +17,6 @@ function leave(socket) {
     p.emit("status", "Stranger left. Tap Next.");
   }
 }
-
-const ok = (a, b) => a.want === "any" || a.want === b.gender;
 
 function find(socket) {
   leave(socket);
@@ -33,6 +33,8 @@ function find(socket) {
   other.partner = socket;
   socket.last = { id: other.id, history };
   other.last = { id: socket.id, history };
+  socket.emit("partner", other.gender);
+  other.emit("partner", socket.gender);
   socket.emit("status", "Stranger connected!");
   other.emit("status", "Stranger connected!");
 }
@@ -41,6 +43,7 @@ io.on("connection", (socket) => {
   socket.blocked = new Set();
   socket.gender = socket.handshake.auth.gender;
   socket.want = socket.handshake.auth.want || "any";
+  count();
   find(socket);
   socket.on("next", () => find(socket));
   socket.on("message", (text) => {
@@ -59,7 +62,10 @@ io.on("connection", (socket) => {
     socket.emit("status", "Report submitted.");
     if (socket.partner) find(socket);
   });
-  socket.on("disconnect", () => leave(socket));
+  socket.on("disconnect", () => {
+    leave(socket);
+    count();
+  });
 });
 
 server.listen(process.env.PORT || 3000);
